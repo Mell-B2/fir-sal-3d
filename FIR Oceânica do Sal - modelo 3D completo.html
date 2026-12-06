@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FIR Oceânica do Sal — modelo 3D completo</title>
+<style>
+:root{--bg:#f3f5f7;--fg:#13232f;--mut:#566774;--card:#fff;--bd:#cfd8de;--A:#c8372d;--C:#1f6fc2;--G:#4f8a1e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1620;--fg:#e6eef3;--mut:#93a6b3;--card:#13222f;--bd:#2c4258;--A:#ff6b5e;--C:#5aa8ff;--G:#8fd14f}}
+:root[data-theme="dark"]{--bg:#0b1620;--fg:#e6eef3;--mut:#93a6b3;--card:#13222f;--bd:#2c4258;--A:#ff6b5e;--C:#5aa8ff;--G:#8fd14f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;line-height:1.45}
+header{padding:16px 18px 6px;max-width:1200px;margin:0 auto}
+h1{font-size:1.3rem;margin:0 0 4px}
+header p{margin:0;color:var(--mut);font-size:.88rem;max-width:80ch}
+main{max-width:1200px;margin:0 auto;padding:8px 18px 24px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 330px}}
+#stage{height:min(68vh,640px);min-height:360px;border:1px solid var(--bd);border-radius:10px;background:var(--card);overflow:hidden;touch-action:none;cursor:grab}
+#stage canvas{display:block;width:100%;height:100%}
+.views{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:.85rem;padding:7px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--C);outline-offset:2px}
+aside{display:flex;flex-direction:column;gap:7px}
+.layer{border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:8px 12px}
+.layer label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:.88rem;cursor:pointer}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+.layer p{margin:3px 0 0 22px;font-size:.76rem;color:var(--mut)}
+.note{font-size:.75rem;color:var(--mut);margin:0}
+</style>
+</head>
+<body>
+<header>
+<h1>FIR Oceânica do Sal (GVSC) em 3D</h1>
+<p>Arrasta para rodar, roda do rato para aproximar. O contorno da FIR e da TMA segue a carta em planta; as aerovias e radioajudas vêm do e-AIP de Cabo Verde; as alturas seguem a carta vertical.</p>
+</header>
+<main>
+<section>
+<div id="stage" role="img" aria-label="Modelo 3D da FIR Oceânica do Sal com UIR, FIR inferior, TMA, CTR, ATZ, aerovias e radioajudas"></div>
+<div class="views">
+<button data-v="fir">FIR completa</button>
+<button data-v="tma">Zoom na TMA</button>
+<button data-v="plan">Planta</button>
+<button data-v="side">Corte</button>
+<button id="rot">Pausar rotação</button>
+</div>
+</section>
+<aside>
+<div class="layer"><label><input type="checkbox" data-l="uir" checked><span class="sw" style="background:var(--A)"></span>UIR/UTA · classe A</label><p>FL245 → ilimitado (cortado aqui no FL420).</p></div>
+<div class="layer"><label><input type="checkbox" data-l="fir" checked><span class="sw" style="background:var(--G)"></span>FIR inferior · classe G</label><p>GND → FL245, fora da TMA, CTR e ATZ (a confirmar).</p></div>
+<div class="layer"><label><input type="checkbox" data-l="tma" checked><span class="sw" style="background:var(--C)"></span>Sal TMA · C e A</label><p>700 ft AGL → FL245. Classe C até FL195, classe A de FL195 a FL245.</p></div>
+<div class="layer"><label><input type="checkbox" data-l="ctr" checked><span class="sw" style="background:var(--C)"></span>CTR e ATZ · classe C</label><p>CTR Sal+Boa Vista e Praia GND–FL085; São Vicente GND–FL105; ATZ Sal e Boa Vista GND–1500 ft.</p></div>
+<div class="layer"><label><input type="checkbox" data-l="atz" checked><span class="sw" style="background:var(--G)"></span>ATZ com AFIS · classe G</label><p>São Nicolau, Maio e São Filipe: GND–2000 ft.</p></div>
+<div class="layer"><label><input type="checkbox" data-l="rlo" checked><span class="sw" style="background:var(--C)"></span>Aerovias inferiores</label><p>A602, B623, R976 e W11 a W47 (22 rotas): classe C de 3000 ft a FL195, classe A de FL195 a FL245. W35, W41, W42 e W47 começam no FL085. As linhas finas saem da FIR como na carta (prolongamento esquemático).</p></div>
+<div class="layer"><label><input type="checkbox" data-l="rup" checked><span class="sw" style="background:var(--A)"></span>Aerovias superiores</label><p>UA602, UB623 (FL245–FL280), UR976 e UW11 a UW47 (18 rotas): classe A, de FL245 para cima.</p></div>
+<div class="layer"><label><input type="checkbox" data-l="nav" checked><span class="sw" style="background:var(--fg)"></span>Radioajudas</label><p>VOR/DME: CVS (Sal), SNT (Praia). NDB: SVT (São Vicente), BVT (Boa Vista).</p></div>
+<div class="layer"><label><input type="checkbox" data-l="lvl" checked><span class="sw" style="background:var(--mut)"></span>FL245 e altitude de transição</label><p>Linha vermelha: separação FIR/UIR (FL245). Plano cinzento: altitude de transição 7000 ft (AD 2.17 do Sal).</p></div>
+<div class="layer"><label><input type="checkbox" data-l="lab" checked><span class="sw" style="background:var(--bd)"></span>Etiquetas</label></div>
+<p class="note">Escala vertical exagerada (cerca de 3,6 vezes). Zonas P/R/D: nenhuma publicada (ENR 5.1 [NIL], AIRAC 2024-02-22). Posições aproximadas: nomes das FIR vizinhas, raios das CTR de São Vicente e da Praia e das ATZ. Confirma tudo no e-AIP em vigor.</p>
+</aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var stage=document.getElementById('stage');
+var cs=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888'};
+var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,0.1,1000);
+var ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));stage.appendChild(ren.domElement);
+var K=.1,FL=.06,GR={};
+['uir','fir','tma','ctr','atz','rlo','rup','nav','lvl','lab'].forEach(function(n){GR[n]=new THREE.Group();scene.add(GR[n])});
+var isl=new THREE.Group();scene.add(isl);
+function P(x,y){return [(x-565)*K,(y-400)*K]}
+function G(lo,la){return P(770+(lo+25.2)*60,507-(la-17.05)*60)}
+function shp(p){var s=new THREE.Shape();p.forEach(function(q,i){i?s.lineTo(q[0],-q[1]):s.moveTo(q[0],-q[1])});return s}
+function circ(c,r){var a=[];for(var i=0;i<48;i++){var t=i/48*6.2832;a.push([c[0]+r*Math.cos(t),c[1]+r*Math.sin(t)])}return a}
+function cap(a,b,r){var th=Math.atan2(b[1]-a[1],b[0]-a[0]),o=[],i,t;for(i=0;i<=20;i++){t=th-1.5708+i/20*3.1416;o.push([b[0]+r*Math.cos(t),b[1]+r*Math.sin(t)])}for(i=0;i<=20;i++){t=th+1.5708+i/20*3.1416;o.push([a[0]+r*Math.cos(t),a[1]+r*Math.sin(t)])}return o}
+function vol(p,f0,f1,col,op){
+  var geo=new THREE.ExtrudeGeometry(shp(p),{depth:(f1-f0)*FL,bevelEnabled:false}),g=new THREE.Group();
+  g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide})));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:col})));
+  g.rotation.x=-Math.PI/2;g.position.y=f0*FL;return g;
+}
+function seg(a,b,f0,f1,col,op,w){
+  var dx=b[0]-a[0],dz=b[1]-a[1],geo=new THREE.BoxGeometry(Math.hypot(dx,dz),(f1-f0)*FL,w||.8),g=new THREE.Group();
+  g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false})));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.8})));
+  g.position.set((a[0]+b[0])/2,(f0+f1)/2*FL,(a[1]+b[1])/2);g.rotation.y=-Math.atan2(dz,dx);return g;
+}
+function lab(t,x,y,z,s){
+  var c=document.createElement('canvas');c.width=900;c.height=96;var q=c.getContext('2d');
+  q.font='bold 40px Trebuchet MS, Segoe UI, sans-serif';q.textAlign='center';q.textBaseline='middle';
+  q.lineWidth=9;q.strokeStyle=cs('--bg');q.strokeText(t,450,48);q.fillStyle=cs('--fg');q.fillText(t,450,48);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(s*9.4,s,1);sp.position.set(x,y,z);GR.lab.add(sp);
+}
+function along(p,f){var L=0,d=[],i;for(i=1;i<p.length;i++){d.push(Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));L+=d[i-1]}var t=L*f;for(i=0;i<d.length;i++){if(t<=d[i]||i==d.length-1){var u=Math.min(1,t/d[i]);return [p[i][0]+(p[i+1][0]-p[i][0])*u,p[i][1]+(p[i+1][1]-p[i][1])*u]}t-=d[i]}}
+function dseg(q,a,b){var l=(b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1]),t=l?Math.max(0,Math.min(1,((q[0]-a[0])*(b[0]-a[0])+(q[1]-a[1])*(b[1]-a[1]))/l)):0;return Math.hypot(q[0]-a[0]-t*(b[0]-a[0]),q[1]-a[1]-t*(b[1]-a[1]))}
+function nearF(q){var m=1e9;for(var i=0;i<FIR.length;i++)m=Math.min(m,dseg(q,FIR[i],FIR[(i+1)%FIR.length]));return m}
+function ext3(p,col,y,g){[[p[0],p[1]],[p[p.length-1],p[p.length-2]]].forEach(function(x){if(nearF(x[0])<3){var dx=x[0][0]-x[1][0],dz=x[0][1]-x[1][1],L=Math.hypot(dx,dz);g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x[0][0],y,x[0][1]),new THREE.Vector3(x[0][0]+dx/L*32,y,x[0][1]+dz/L*32)]),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.65})))}})}
+var PT={MOGSA:[14.6883,-20.2114],SONVA:[14.8372,-22.0772],TOBIK:[15.8617,-21.7683],IPERA:[20.365,-20.7],DIMKI:[17.8889,-22.2481],ODMEN:[13.8983,-24.3428],ONOBI:[13.6933,-24.4417],LUMPO:[15.68,-20],POLMO:[16.2747,-21.6428],PINPO:[17.6514,-21.9383],GUNET:[19.595,-19.735],OPADU:[15.9383,-21.87],UNAMA:[16.2867,-21.67],IRANI:[17.7183,-24.3033],GAMBA:[18.9517,-26.0617],ULTEM:[21.4961,-29.8],BORTA:[13.9206,-20.7292],BULVO:[14.0411,-24.5033],KEGIL:[18.1578,-24.9203],VONTO:[14.4672,-22.1928],MOPAK:[18.1222,-24.0472],LININ:[18.1514,-24.7567],NEMDOT:[18.0992,-23.5317],RANUR:[15.4567,-25.6922],MELUT:[16.1319,-26.2667],EVKAST:[17.8008,-26.0211],EDUMO:[22.915,-23.6017],KEPAST:[14.8061,-28.4778],CVS:[16.7367,-22.9511],SNT:[14.9391,-23.4821],SVT:[16.8292,-25.0647],BVT:[16.1342,-22.8881]};
+var CH={AGTIL:[13.8708,-24.3058],AMDOL:[14.3533,-26.3583],BULVO:[14.0411,-24.5033],BOTNO:[13.5,-23.2417],EDUMO:[22.915,-23.6017],DENER:[15.4567,-25.6922],GAMBA:[18.9517,-26.0617],GUNET:[19.5833,-19.735],IREDO:[17.7183,-24.3033],KENOX:[14.81,-28.4933],MOPAC:[18.1222,-24.0472],ORABI:[15.9383,-21.8689],PINPO:[17.6514,-21.9356],PISPU:[17.8889,-22.2481],POMAT:[13.8767,-24.5967],TENPA:[21.35,-21.9733],ULTEM:[21.4933,-29.8017],KESIK:[18.1578,-24.9203],EDIPA:[16.1319,-26.2667],EVKAS:[17.8008,-26.0211],NEMDO:[18.0992,-23.5317],RAMOL:[15.8617,-21.7683],UGAMA:[16.2867,-21.67],NCL:[16.5628,-24.2832]};for(var kk in CH)PT[kk]=CH[kk];
+function pp(n){var p=PT[n];return G(p[1],p[0])}
+var LO=[['A602',['MOGSA','TOBIK','CVS'],.3],['B623',['IPERA','DIMKI','CVS','ODMEN','ONOBI'],.62],['R976',['LUMPO','POLMO','CVS'],.3],['W11',['PINPO','CVS'],.35],['W12',['CVS','SNT'],.35],['W13',['CVS','BULVO'],.35],['W14',['CVS','SVT'],.35],['W15',['CVS','KEGIL'],.35],['W21',['DIMKI','BVT'],.35],['W22',['PINPO','BVT'],.35],['W23',['BVT','SNT'],.35],['W31',['MOGSA','SONVA','SNT'],.55],['W32',['BORTA','VONTO','SNT'],.35],['W33',['SNT','ODMEN'],.35],['W34',['SNT','BULVO'],.35],['W35',['SVT','SNT'],.35,85],['W41',['LININ','SVT'],.35,85],['W42',['MOPAK','SVT'],.35,85],['W43',['NEMDOT','SVT'],.35],['W45',['SVT','RANUR'],.35],['W46',['SVT','MELUT'],.35],['W47',['EVKAST','SVT'],.35,85]];
+var UP=[['UA602',['MOGSA','OPADU','CVS'],.7,300],['UB623',['CVS','ONOBI'],.8,280],['UR976',['LUMPO','UNAMA','CVS','IRANI','GAMBA','ULTEM'],.8,300],['UW11',['GUNET','PINPO','CVS'],.3,300],['UW21',['DIMKI','BVT'],.65,300],['UW22',['PINPO','BVT'],.65,300],['UW23',['BVT','SNT'],.65,300],['UW31',['MOGSA','SNT'],.25,300],['UW32',['BORTA','SNT'],.65,300],['UW33',['SNT','ODMEN'],.65,300],['UW34',['SNT','BULVO'],.65,300],['UW35',['SVT','SNT'],.65,300],['UW41',['EDUMO','LININ','SVT'],.65,300],['UW42',['MOPAK','SVT'],.65,300],['UW43',['IPERA','NEMDOT','SVT'],.65,300],['UW45',['SVT','RANUR'],.65,300],['UW46',['SVT','MELUT','KEPAST'],.65,300],['UW47',['ULTEM','EVKAST','SVT'],.65,300]];
+LO=[['A602',['MOGSA','RAMOL','CVS'],.3],['B623',['IPERA','PISPU','CVS','AGTIL','ONOBI'],.62],['R976',['LUMPO','POLMO','CVS'],.3],['W11',['PINPO','CVS'],.35],['W12',['CVS','SNT'],.35],['W13',['CVS','BULVO'],.35],['W14',['CVS','SVT'],.35],['W15',['CVS','KESIK'],.35],['W21',['PISPU','BVT'],.35],['W22',['PINPO','BVT'],.35],['W23',['BVT','SNT'],.35],['W31',['MOGSA','SONVA','SNT'],.55],['W32',['BORTA','VONTO','SNT'],.35],['W33',['SNT','AGTIL'],.35],['W34',['SNT','BULVO'],.35],['W35',['SVT','SNT'],.35,85],['W41',['LININ','SVT'],.35,85],['W42',['MOPAC','SVT'],.35,85],['W43',['NEMDO','SVT'],.35],['W45',['SVT','DENER'],.35],['W46',['SVT','EDIPA'],.35],['W47',['EVKAS','SVT'],.35,85]];
+UP=[['UA602',['MOGSA','ORABI','CVS'],.7,300],['UB623',['CVS','ONOBI'],.8,280],['UR976',['ULTEM','GAMBA','IREDO','CVS','UGAMA','LUMPO'],.8,300],['UW11',['GUNET','PINPO','CVS'],.3,300],['UW21',['PISPU','BVT'],.65,300],['UW22',['PINPO','BVT'],.65,300],['UW23',['BVT','SNT'],.65,300],['UW31',['MOGSA','SNT'],.25,300],['UW32',['BORTA','SNT'],.65,300],['UW33',['SNT','AGTIL'],.65,300],['UW34',['SNT','BULVO'],.65,300],['UW35',['SVT','SNT'],.65,300],['UW41',['EDUMO','SVT'],.5,300],['UW42',['MOPAC','SVT'],.65,300],['UW43',['IPERA','SVT'],.5,300],['UW45',['SVT','DENER'],.65,300],['UW46',['SVT','KENOX'],.65,300],['UW47',['ULTEM','SVT'],.5,300],['UN741',['EDUMO','GAMBA','KENOX'],.3,300],['UN866',['TENPA','IREDO','AMDOL'],.3,300],['UN873',['IPERA','CVS','POMAT'],.3,300],['UN857',['GUNET','ORABI','BOTNO'],.3,300]];
+var NAV=[['CVS','VOR/DME Sal'],['NCL','NDB Nicolau (L)'],['SNT','VOR/DME Praia'],['SVT','NDB São Vicente'],['BVT','NDB Boa Vista']];
+var FIR=[[33,511],[772,60],[1097,333],[1083,395],[1087,622],[1005,746]].map(function(p){return P(p[0],p[1])});
+var TMA=new THREE.CatmullRomCurve3([[760,442],[910,440],[965,462],[990,520],[975,580],[930,665],[870,715],[820,700],[765,640],[710,570],[692,520],[710,470]].map(function(p){var w=P(p[0],p[1]);return new THREE.Vector3(w[0],w[1],0)}),true).getPoints(120).map(function(v){return [v.x,v.y]});
+var SV=G(-25.055,16.833),SN=G(-24.28,16.59),SAL=G(-22.95,16.74),BV=G(-22.889,16.136),PR=G(-23.494,14.945),MA=G(-23.213,15.156),SF=G(-24.48,14.885);
+var ISL=[[-25.2,17.05,8],[-24.98,16.85,4],[-24.73,16.78,2],[-24.3,16.6,5],[-22.93,16.74,4],[-22.8,16.1,8],[-23.18,15.2,5],[-23.6,15.05,9],[-24.4,14.95,6],[-24.7,14.85,3]];
+function build(){
+  var A=cs('--A'),C=cs('--C'),Gc=cs('--G'),fg=cs('--fg');
+  for(var k in GR){while(GR[k].children.length)GR[k].remove(GR[k].children[0])}
+  while(isl.children.length)isl.remove(isl.children[0]);
+  GR.uir.add(vol(FIR,245,420,A,.07));
+  GR.fir.add(vol(FIR,0,245,Gc,.05));
+  GR.tma.add(vol(TMA,195,245,A,.26));
+  GR.tma.add(vol(TMA,7,195,C,.12));
+  GR.ctr.add(vol(circ(SV,3),0,105,C,.35));
+  GR.ctr.add(vol(cap(SAL,BV,2),0,85,C,.3));
+  GR.ctr.add(vol(circ(PR,2.8),0,85,C,.35));
+  GR.ctr.add(vol(circ(SAL,.9),0,15,C,.6));
+  GR.ctr.add(vol(circ(BV,.9),0,15,C,.6));
+  [SN,MA,SF].forEach(function(c){GR.atz.add(vol(circ(c,.9),0,20,Gc,.55))});
+  LO.forEach(function(r){var p=r[1].map(pp);ext3(p,C,120*FL,GR.rlo);
+    for(var i=1;i<p.length;i++){GR.rlo.add(seg(p[i-1],p[i],r[3]||30,195,C,.3));GR.rlo.add(seg(p[i-1],p[i],195,245,A,.4))}
+    var m=along(p,r[2]);lab(r[0],m[0],245*FL+.9,m[1],1.1)});
+  UP.forEach(function(r){var p=r[1].map(pp);ext3(p,A,270*FL,GR.rup);
+    for(var i=1;i<p.length;i++)GR.rup.add(seg(p[i-1],p[i],245,r[3],A,.3,/^U[NR]/.test(r[0])?1.5:.8));
+    var m=along(p,r[2]);lab(r[0],m[0],r[3]*FL+.9,m[1],1.1)});
+  NAV.forEach(function(n){var q=pp(n[0]),h=45*FL;
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,h,8),new THREE.MeshBasicMaterial({color:fg}));pole.position.set(q[0],h/2,q[1]);GR.nav.add(pole);
+    var b=new THREE.Mesh(n[1].indexOf('VOR')==0?new THREE.OctahedronGeometry(.45):new THREE.SphereGeometry(.35,12,8),new THREE.MeshBasicMaterial({color:fg}));b.position.set(q[0],h,q[1]);GR.nav.add(b);
+    lab(n[0]+' '+n[1],q[0],h+1.2,q[1],1.1)});
+  var f=FIR.map(function(p){return new THREE.Vector3(p[0],245*FL,p[1])});
+  GR.lvl.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(f),new THREE.LineBasicMaterial({color:A})));
+  var tp=new THREE.Mesh(new THREE.ShapeGeometry(shp(TMA)),new THREE.MeshBasicMaterial({color:cs('--mut'),transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
+  tp.rotation.x=-Math.PI/2;tp.position.y=70*FL;GR.lvl.add(tp);
+  var m=new THREE.MeshBasicMaterial({color:fg});
+  ISL.forEach(function(i){var w=G(i[0],i[1]),d=new THREE.Mesh(new THREE.CylinderGeometry(i[2]*K,i[2]*K,.2,16),m);d.position.set(w[0],.1,w[1]);isl.add(d)});
+  lab('UIR/UTA · classe A · FL245+',-18,420*FL+2,-14,2.1);
+  lab('FL245 · separação FIR/UIR',-38,245*FL+1.6,-12,1.5);
+  lab('FIR inferior · classe G · GND–FL245',-22,245*FL*.45,20,2.1);
+  lab('Sal TMA · 700 ft AGL–FL245 (C até FL195, A acima)',27.5,245*FL+4.5,17.5,1.6);
+  lab('Altitude de transição 7000 ft',16,70*FL+.8,33,1.2);
+  lab('CTR São Vicente · FL105 · C',SV[0]-4,105*FL+1.8,SV[1]-4,1.1);
+  lab('CTR Sal+Boa Vista · FL085 · C',SAL[0]+6,85*FL+2.2,(SAL[1]+BV[1])/2-1,1.1);
+  lab('CTR Praia · FL085 · C',PR[0]+3,85*FL+1.8,PR[1]+4,1.1);
+  lab('ATZ S. Nicolau · G',SN[0]-2,20*FL+1.5,SN[1]+4.2,1);
+  lab('ATZ Maio · G',MA[0]+4,20*FL+1.4,MA[1]+1,1);
+  lab('ATZ S. Filipe · G',SF[0]-1,20*FL+1.4,SF[1]+4.2,1);
+  var o=[['Santa Maria Oceânica (aprox.)',250,250],['Canárias (aprox.)',880,40],['Dakar Oceânica (aprox.)',1130,500],['Piarco (aprox.)',150,650]];
+  o.forEach(function(n){var w=P(n[1],n[2]);lab(n[0],w[0],.8,w[1],1.5)});
+}
+build();
+var th=.7,ph=1.0,r=140,tg=new THREE.Vector3(0,5,0),auto=true,drag=false,lx=0,ly=0,goal=null;
+function upd(){cam.position.set(tg.x+r*Math.sin(ph)*Math.sin(th),tg.y+r*Math.cos(ph),tg.z+r*Math.sin(ph)*Math.cos(th));cam.lookAt(tg)}
+stage.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;ly=e.clientY;goal=null});
+window.addEventListener('pointerup',function(){drag=false});
+window.addEventListener('pointermove',function(e){if(!drag)return;th-=(e.clientX-lx)*.008;ph=Math.max(.05,Math.min(1.75,ph-(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY});
+stage.addEventListener('wheel',function(e){e.preventDefault();r=Math.max(25,Math.min(300,r*(1+e.deltaY*.001)))},{passive:false});
+var rb=document.getElementById('rot');
+function setAuto(v){auto=v;rb.textContent=v?'Pausar rotação':'Retomar rotação'}
+var V={fir:{th:.7,ph:1,r:140,x:0,y:5,z:0},tma:{th:.5,ph:1.05,r:48,x:27.5,y:5,z:17.5},plan:{th:0,ph:.05,r:150,x:0,y:0,z:0},side:{th:0,ph:1.5708,r:170,x:0,y:6,z:0}};
+document.querySelectorAll('[data-v]').forEach(function(b){b.addEventListener('click',function(){goal=V[b.dataset.v];setAuto(false)})});
+rb.addEventListener('click',function(){setAuto(!auto)});
+document.querySelectorAll('[data-l]').forEach(function(c){c.addEventListener('change',function(){GR[c.dataset.l].visible=c.checked})});
+function size(){var w=stage.clientWidth,h=stage.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+window.addEventListener('resize',size);size();
+var mq=window.matchMedia('(prefers-color-scheme: dark)');
+if(mq.addEventListener)mq.addEventListener('change',function(){setTimeout(build,50)});
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)setAuto(false);
+(function loop(){
+  requestAnimationFrame(loop);
+  if(auto&&!drag)th+=.003;
+  if(goal){th+=(goal.th-th)*.12;ph+=(goal.ph-ph)*.12;r+=(goal.r-r)*.12;tg.x+=(goal.x-tg.x)*.12;tg.y+=(goal.y-tg.y)*.12;tg.z+=(goal.z-tg.z)*.12}
+  upd();ren.render(scene,cam);
+})();
+})();
+</script>
+</body>
+</html>
